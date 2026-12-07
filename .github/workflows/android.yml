@@ -3,40 +3,46 @@ name: Build OpenContact APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Extract source
         run: |
-          unzip OpenContact-source.zip -d source
-          find source -name gradlew -type f
+          mkdir -p source
+          unzip -o OpenContact-source.zip -d source
+          find source -type f | head -100
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
+      - name: Locate Gradle project
+        run: |
+          find source -name gradlew -type f
+          find source -name build.gradle -o -name build.gradle.kts
+
       - name: Build APK
         run: |
           cd source
-          PROJECT=$(find . -name gradlew -type f | head -1)
-          if [ -z "$PROJECT" ]; then
-            echo "Gradle wrapper not found"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          elif [ -f OpenContact/gradlew ]; then
+            cd OpenContact
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Gradle wrapper tidak ditemukan di source."
             exit 1
           fi
-          DIR=$(dirname "$PROJECT")
-          cd "$DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

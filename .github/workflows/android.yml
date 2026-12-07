@@ -10,13 +10,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Extract source
         run: |
-          mkdir -p source
-          unzip -o OpenContact-source.zip -d source
-          find source -type f | head -100
+          mkdir source
+          unzip OpenContact-source.zip -d source
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -24,28 +24,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Locate Gradle project
-        run: |
-          find source -name gradlew -type f
-          find source -name build.gradle -o -name build.gradle.kts
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
 
       - name: Build APK
         run: |
           cd source
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          elif [ -f OpenContact/gradlew ]; then
-            cd OpenContact
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            echo "Gradle wrapper tidak ditemukan di source."
-            exit 1
-          fi
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: OpenContact-debug-apk
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: source/app/build/outputs/apk/debug/app-debug.apk
